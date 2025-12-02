@@ -1,0 +1,183 @@
+spring:
+  application:
+    name: aimp
+
+  # H2 Database Configuration
+  datasource:
+    url: jdbc:h2:file:./data/aimp;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: true
+
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+
+  # AI Configuration - Ollama
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: llama3.1
+          temperature: 0.7
+          top-p: 0.9
+      # Timeout configuration for LLM operations (in seconds)
+      timeout:
+        connect: 10    # 10 seconds to connect
+        read: 600      # 600 seconds (10 minutes) for LLM response
+
+  # Security
+  security:
+    jwt:
+      secret: ${JWT_SECRET:YourSuperSecretKeyForJWTTokenGenerationAndValidationMustBeLongEnough}
+      expiration: 86400000 # 24 hours
+
+  # WebSocket
+  websocket:
+    allowed-origins: "*"
+
+# Server Configuration
+server:
+  port: 8080
+  tomcat:
+    connection-timeout: 600000 # 600 seconds (10 minutes) for long-running AI operations
+    keep-alive-timeout: 600000 # 10 minutes keep-alive
+    threads:
+      max: 200
+      min-spare: 10
+  servlet:
+    session:
+      timeout: 30m # 30 minutes session timeout (though we use stateless JWT)
+
+# Actuator Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info,loggers
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.aimp: DEBUG
+    org.springframework.ai: DEBUG
+    org.springframework.security: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: ./logs/aimp.log
+
+# Application-specific Configuration
+aimp:
+  # Agent Configuration
+  agent:
+    supervisor:
+      enabled: true
+      max-workers: 10
+    planning:
+      enabled: true
+      reasoning-model: llama3.1
+    execution:
+      enabled: true
+      max-parallel-executions: 100
+    validation:
+      enabled: true
+      security-checks: true
+    monitoring:
+      enabled: true
+      interval-seconds: 5
+
+  # LLM Models Configuration
+  llm:
+    models:
+      llama:
+        name: llama3.1
+        temperature: 0.7
+        use-case: general-purpose, reasoning, user-interaction
+      mistral:
+        name: mistral
+        temperature: 0.5
+        use-case: code-generation, playbook-generation
+      deepseek:
+        name: deepseek-r1
+        temperature: 0.6
+        use-case: complex-reasoning, planning
+
+  # Execution Engine Configuration
+  execution:
+    ansible:
+      enabled: true
+      default-inventory: ./inventory
+      playbook-directory: ./playbooks
+      log-directory: ./logs/ansible
+    terraform:
+      enabled: false
+      workspace-directory: ./terraform
+    powershell:
+      enabled: true
+      script-directory: ./scripts/powershell
+
+  # Playbook Management
+  playbook:
+    repository:
+      type: git
+      path: ./playbooks
+      auto-commit: true
+    validation:
+      enabled: true
+      syntax-check: true
+      security-scan: true
+    templates:
+      directory: ./playbooks/templates
+
+  # Governance & Compliance
+  governance:
+    approval-required:
+      production: true
+      critical-actions: true
+    audit:
+      enabled: true
+      retention-days: 365
+    policies:
+      enforcement: strict
+
+  # Monitoring
+  monitoring:
+    real-time: true
+    metrics-collection-interval: 10
+    alert-threshold:
+      error-rate: 0.1
+      execution-time-ms: 300000
+
+  # Security
+  security:
+    credential-encryption:
+      algorithm: AES-256
+      enabled: true
+    vault:
+      enabled: false
+      url: ${VAULT_URL:}
+      token: ${VAULT_TOKEN:}
